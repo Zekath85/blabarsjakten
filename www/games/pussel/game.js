@@ -71,7 +71,7 @@ function newPuzzle() {
   begin();
 }
 function begin() {
-  playing = true; selected = null; pilePos = {};
+  playing = true; selected = null; pilePos = {}; Object.assign(pz, { z: 1, x: 0, y: 0 });
   show('play');
   buildBoard();
   applyLayout();
@@ -117,7 +117,7 @@ function placeEl(id, animate = false) {
     if (el.parentNode !== $('#pileView')) $('#pileView').append(el);
     el.className = 'pc in-pile' + (id === selected ? ' sel' : '');
     const p = pilePos[id] || (pilePos[id] = freePileSpot());
-    el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.r}deg) scale(${pileScale}) translate(${-BOX / 2}px, ${-BOX / 2}px)`;
+    el.style.transform = `translate(${pz.x + p.x * pz.z}px, ${pz.y + p.y * pz.z}px) rotate(${p.r}deg) scale(${pileScale * pz.z}) translate(${-BOX / 2}px, ${-BOX / 2}px)`;
     return;
   }
   if (el.parentNode !== $('#table')) $('#table').append(el);
@@ -129,9 +129,18 @@ function placeEl(id, animate = false) {
 const setBoardPos = (el, x, y) => (el.style.transform = `translate(${(x - 0.5) * CELL - PAD}px, ${(y - 0.5) * CELL - PAD}px)`);
 
 // ---------- Högen ----------
-let pileScale = 0.6;
-function pileArea() { const r = $('#pileView').getBoundingClientRect(); return { l: 20, t: 96, r: r.width - 20, b: r.height - 110 }; }
+let pileScale = 0.6, pileNeedsLayout = false, lastArea = null;
+const pz = { z: 1, x: 0, y: 0 }; // zoom i högen (nyp med två fingrar). 1 = allt syns.
+// Ytan där bitarna ligger. En dold vy har ingen storlek: då används senaste kända ytan.
+function pileArea() {
+  const r = $('#pileView').getBoundingClientRect();
+  if (r.width > 0 && r.height > 0) lastArea = { l: 20, t: 96, r: r.width - 20, b: r.height - 110 };
+  return lastArea || { l: 20, t: 96, r: innerWidth - 20, b: innerHeight - 110 };
+}
+const pileVisible = () => $('#pileView').getBoundingClientRect().width > 0;
 function layoutPile(all) {
+  if (!pileVisible()) { if (all) pileNeedsLayout = true; return; } // sprids ut när högen syns
+  pileNeedsLayout = false;
   const a = pileArea(), n = Math.max(1, st.pile.length), aw = a.r - a.l, ah = a.b - a.t;
   pileScale = clamp(Math.sqrt((aw * ah) / n) / BOX * 0.95, 0.3, 0.85);
   if (!all) return;
@@ -142,30 +151,62 @@ function layoutPile(all) {
   });
 }
 function freePileSpot() { const a = pileArea(); return { x: a.l + Math.random() * (a.r - a.l), y: a.t + Math.random() * (a.b - a.t), r: (Math.random() - 0.5) * 22 }; }
+const placePile = (animate = false) => st.pile.forEach(id => placeEl(id, animate));
+// Knappen Sprid ut: alla bitar i högen läggs ut i prydliga rader (blandade), och zoomen återställs.
+function spreadPile() {
+  Object.assign(pz, { z: 1, x: 0, y: 0 });
+  st.pile.sort(() => Math.random() - 0.5);
+  layoutPile(true); placePile(true); sfx.pop();
+}
+$('#spreadBtn').onclick = e => { e.stopPropagation(); spreadPile(); };
 
-let pileDrag = null;
+const pp = new Map(); // fingrar på högen
+let pileDrag = null, pilePinch = null, pilePan = null;
 $('#pileView').addEventListener('pointerdown', e => {
+  pp.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pp.size === 2) { // två fingrar: zooma högen (en bit man drar går tillbaka)
+    if (pileDrag) { const p = pilePos[pileDrag.id]; p.x = pileDrag.x0; p.y = pileDrag.y0; placeEl(pileDrag.id); pileDrag = null; }
+    pilePan = pileSwipe = null;
+    const [a, b] = [...pp.values()];
+    pilePinch = { d0: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, ...pz };
+    return;
+  }
+  if (pp.size > 2) return;
   const el = e.target.closest('.pc');
-  if (!el) return;
+  if (!el) { pilePan = { sx: e.clientX, sy: e.clientY, x0: pz.x, y0: pz.y }; return; }
   const id = +el.dataset.id;
   try { el.setPointerCapture(e.pointerId); } catch {}
   $('#pileView').append(el); // överst
   pileDrag = { id, el, sx: e.clientX, sy: e.clientY, x0: pilePos[id].x, y0: pilePos[id].y, moved: false };
 });
 $('#pileView').addEventListener('pointermove', e => {
+  if (!pp.has(e.pointerId)) return;
+  pp.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pilePinch && pp.size >= 2) {
+    const [a, b] = [...pp.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    pz.z = clamp(pilePinch.z * d / pilePinch.d0, 1, 3);
+    pz.x = mx - (pilePinch.mx - pilePinch.x) * (pz.z / pilePinch.z);
+    pz.y = my - (pilePinch.my - pilePinch.y) * (pz.z / pilePinch.z);
+    if (pz.z <= 1.01) Object.assign(pz, { z: 1, x: 0, y: 0 });
+    return placePile();
+  }
+  if (pilePan && pz.z > 1.02) { pz.x = pilePan.x0 + e.clientX - pilePan.sx; pz.y = pilePan.y0 + e.clientY - pilePan.sy; return placePile(); }
   if (!pileDrag) return;
   const dx = e.clientX - pileDrag.sx, dy = e.clientY - pileDrag.sy;
   if (Math.hypot(dx, dy) > 8) pileDrag.moved = true;
   const p = pilePos[pileDrag.id];
-  p.x = pileDrag.x0 + dx; p.y = pileDrag.y0 + dy;
+  p.x = pileDrag.x0 + dx / pz.z; p.y = pileDrag.y0 + dy / pz.z;
   placeEl(pileDrag.id);
 });
-const endPileDrag = () => {
+const endPileDrag = e => {
+  pp.delete(e.pointerId);
+  if (pilePinch) { if (pp.size < 2) pilePinch = null; return; }
+  pilePan = null;
   if (!pileDrag) return;
   const { id, moved } = pileDrag;
   pileDrag = null;
   if (moved) return sfx.drop();
-  // Ett tryck: välj biten (eller släpp valet).
+  // Ett tryck: välj biten och ta den till pusslet.
   const prev = selected;
   selected = id;
   if (prev !== null && prev !== id) placeEl(prev);
@@ -176,14 +217,14 @@ const endPileDrag = () => {
 // Ett snabbt svep: minst 110 px i sidled, mest vågrätt, på under en halv sekund. dir: 1 = åt höger, -1 = åt vänster.
 const isSwipe = (s, e, dir) => { const dx = (e.clientX - s.sx) * dir, dy = Math.abs(e.clientY - s.sy); return dx > 110 && dy < dx / 2 && performance.now() - s.t < 500; };
 let pileSwipe = null;
-$('#pileView').addEventListener('pointerdown', e => { if (!e.target.closest('.pc')) pileSwipe = { sx: e.clientX, sy: e.clientY, t: performance.now() }; });
+$('#pileView').addEventListener('pointerdown', e => { if (!e.target.closest('.pc') && pp.size === 1 && pz.z <= 1.02) pileSwipe = { sx: e.clientX, sy: e.clientY, t: performance.now() }; });
 $('#pileView').addEventListener('pointerup', e => {
-  // Svep åt vänster på högen: tillbaka till pusslet.
+  // Svep åt vänster på högen: tillbaka till pusslet (bara när högen inte är inzoomad).
   if (pileSwipe && !split() && isSwipe(pileSwipe, e, -1)) { pileSwipe = null; sfx.click(); return setView('board'); }
   pileSwipe = null;
 });
 $('#pileView').addEventListener('pointerup', endPileDrag);
-$('#pileView').addEventListener('pointercancel', () => (pileDrag = null));
+$('#pileView').addEventListener('pointercancel', e => { pp.delete(e.pointerId); pileDrag = pilePan = pileSwipe = null; if (pp.size < 2) pilePinch = null; });
 
 // ---------- Byta vy ----------
 function resetTouch() { if (drag) cancelDrag(); pan = pinch = null; pointers.clear(); }
@@ -229,8 +270,8 @@ function setView(v) {
     invalidate();
     if (selected !== null && st.pile.includes(selected)) carry(selected);
   } else {
-    layoutPile(false);
-    st.pile.forEach(id => placeEl(id));
+    layoutPile(pileNeedsLayout); // sprids ut nu om det inte gick medan högen var dold
+    placePile();
   }
   updateSwitch();
 }
