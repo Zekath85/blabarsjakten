@@ -500,7 +500,7 @@ import * as P from '../www/games/pussel/logic.js';
 {
   // Bilder per läge: enkla för 2 år, detaljerade för 3 år och äldre. Alla bilder hör till ett läge.
   assert.deepEqual(P.picturesFor('small').map(p => p.id), ['moln', 'slott', 'ang']);
-  assert.deepEqual(P.picturesFor('big').map(p => p.id), ['saga', 'kalas', 'skog']);
+  assert.deepEqual(P.picturesFor('big').map(p => p.id), ['saga', 'kalas', 'skog', 'tradgard', 'hjaltar', 'strand', 'bal']);
   assert.ok(P.PICTURES.every(p => P.MODES.includes(p.level)));
   console.log('Pussel bilder per läge OK');
 }
