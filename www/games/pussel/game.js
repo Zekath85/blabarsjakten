@@ -169,7 +169,10 @@ $('#pileView').addEventListener('pointerup', endPileDrag);
 $('#pileView').addEventListener('pointercancel', () => (pileDrag = null));
 
 // ---------- Byta vy ----------
+function resetTouch() { if (drag) cancelDrag(); pan = pinch = null; pointers.clear(); }
+document.addEventListener('visibilitychange', resetTouch);
 function setView(v) {
+  resetTouch(); // en vy som byts mitt i ett drag: biten går tillbaka
   view = v;
   $('#pileView').hidden = v !== 'pile';
   $('#boardView').hidden = v !== 'board';
@@ -244,6 +247,7 @@ let drag = null, pan = null, pinch = null, lastTap = null, edgeLoop = 0;
 $('#cam').addEventListener('pointerdown', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try { $('#cam').setPointerCapture(e.pointerId); } catch {}
+  if (pinch || pointers.size > 2) return; // fler fingrar (en hel hand): inget nytt drag
   if (pointers.size === 2) {
     if (drag) cancelDrag(); // två fingrar: biten går tillbaka dit den var, och vi zoomar i stället
     pan = null;
@@ -284,7 +288,7 @@ $('#cam').addEventListener('pointermove', e => {
 });
 const endPointer = e => {
   pointers.delete(e.pointerId);
-  if (pinch) { if (pointers.size < 2) pinch = null; return; }
+  if (pinch) { if (drag) cancelDrag(); if (pointers.size < 2) pinch = null; return; }
   pan = null;
   if (!drag) return;
   const d = drag;
