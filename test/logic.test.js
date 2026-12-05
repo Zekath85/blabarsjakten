@@ -486,3 +486,14 @@ import * as P from '../www/games/pussel/logic.js';
   assert.equal(P.fromSave({ ...saved, meta: { picture: 'borta' } }, P.PICTURES), null);
   console.log('Pussel OK');
 }
+{
+  // Var biten kommer att landa (guldkanten medan man drar), utan att något ändras.
+  const z = P.makePuzzle(9, 'square', mulberry32(2)), small = P.createState(z, 'small'), big = P.createState(z, 'big');
+  const a = z.pieces.find(p => p.col === 2 && p.row === 1);
+  assert.equal(P.snapTarget(small, z, a.id, 2.5, 1.6), '2,1');
+  assert.equal(P.snapTarget(small, z, a.id, 0.5, 0.5), null);
+  assert.equal(P.snapTarget(big, z, a.id, 0.5, 0.5), '0,0');
+  assert.equal(P.snapTarget(big, z, a.id, -1, -1), null);
+  assert.deepEqual(small.cells, {}); assert.equal(small.pile.length, 9);
+  console.log('Pussel guldkant OK');
+}

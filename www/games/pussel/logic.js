@@ -80,18 +80,21 @@ export function kick(state, puzzle, id) {
   return (state.loose[id] = { x: -0.5, y: -0.5 });
 }
 
+// Vilken ruta biten skulle fastna på om den släpps med mittpunkten i (x, y), eller null. Ändrar ingenting.
+export function snapTarget(state, puzzle, id, x, y) {
+  const piece = puzzle.pieces[id];
+  let c, r;
+  if (state.mode === 'small') { c = piece.col; r = piece.row; return Math.hypot(x - c - 0.5, y - r - 0.5) > SNAP_SMALL ? null : key(c, r); }
+  c = Math.floor(x); r = Math.floor(y);
+  if (c < 0 || r < 0 || c >= puzzle.cols || r >= puzzle.rows || Math.hypot(x - c - 0.5, y - r - 0.5) > SNAP_BIG) return null;
+  return key(c, r);
+}
 // Släpp en bit med mittpunkten i (x, y). Fastnar den på en ruta, eller blir den lös?
 export function drop(state, puzzle, id, x, y) {
-  const piece = puzzle.pieces[id];
+  const k = snapTarget(state, puzzle, id, x, y);
   pickUp(state, id);
-  let c, r;
-  if (state.mode === 'small') { c = piece.col; r = piece.row; if (Math.hypot(x - c - 0.5, y - r - 0.5) > SNAP_SMALL) c = null; }
-  else {
-    c = Math.floor(x); r = Math.floor(y);
-    if (c < 0 || r < 0 || c >= puzzle.cols || r >= puzzle.rows || Math.hypot(x - c - 0.5, y - r - 0.5) > SNAP_BIG) c = null;
-  }
-  if (c === null) { state.loose[id] = { x, y }; return { placed: false }; }
-  const k = key(c, r), other = state.cells[k];
+  if (k === null) { state.loose[id] = { x, y }; return { placed: false }; }
+  const other = state.cells[k];
   state.cells[k] = id;
   if (other !== undefined && other !== id) { kick(state, puzzle, other); return { placed: true, cell: k, kicked: other }; }
   return { placed: true, cell: k };

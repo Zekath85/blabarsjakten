@@ -328,12 +328,13 @@ const endPointer = e => {
   if (pn && !split() && isSwipe(pn, e, 1)) { cam.x = pn.x0; cam.y = pn.y0; applyCam(); return setView('pile'); }
   if (!drag) return;
   const d = drag;
+  showGhost(null);
   drag = null; cancelAnimationFrame(edgeLoop);
   d.el.classList.remove('lift');
   if (!d.moved) { lastTap = { id: d.id, t: performance.now(), x: e.clientX, y: e.clientY }; placeEl(d.id); return; }
   const p = toBoard(e.clientX, e.clientY), res = P.drop(st, puzzle, d.id, p.x + d.ox, p.y + d.oy);
   placeEl(d.id, true);
-  if (res.placed) sfx.snap(); else sfx.drop();
+  if (res.placed) { sfx.snap(); d.el.classList.remove('snapped'); void d.el.offsetWidth; d.el.classList.add('snapped'); setTimeout(() => d.el.classList.remove('snapped'), 600); } else sfx.drop();
   if (res.kicked !== undefined) { placeEl(res.kicked, true); setTimeout(sfx.kick, 120); }
   afterChange();
 };
@@ -342,10 +343,27 @@ $('#cam').addEventListener('pointercancel', e => { if (drag) cancelDrag(); endPo
 
 function moveDrag() {
   if (!drag) return;
-  const p = toBoard(drag.fx, drag.fy);
-  setBoardPos(drag.el, p.x + drag.ox, p.y + drag.oy);
+  const p = toBoard(drag.fx, drag.fy), x = p.x + drag.ox, y = p.y + drag.oy;
+  setBoardPos(drag.el, x, y);
+  showGhost(P.snapTarget(st, puzzle, drag.id, x, y));
+}
+// Guldkanten: visar var biten fastnar om man släpper nu (bitens egen form, på den rutan).
+const ghost = document.createElement('div');
+ghost.className = 'ghost';
+let ghostKey = null;
+function showGhost(k) {
+  if (k === ghostKey) return;
+  ghostKey = k;
+  if (!k || !drag) { ghost.hidden = true; return; }
+  const p = puzzle.pieces[drag.id], d = P.piecePath(p.edges, CELL, CELL, puzzle.shape), [c, r] = k.split(',').map(Number);
+  ghost.innerHTML = `<svg width="${BOX}" height="${BOX}" viewBox="${-PAD} ${-PAD} ${BOX} ${BOX}"><path d="${d}"/></svg>`;
+  setBoardPos(ghost, c + 0.5, r + 0.5);
+  ghost.hidden = false;
+  if (ghost.parentNode !== $('#table')) $('#table').append(ghost);
+  $('#table').insertBefore(ghost, drag.el); // under biten man drar
 }
 function cancelDrag() {
+  showGhost(null);
   const d = drag;
   drag = null; cancelAnimationFrame(edgeLoop);
   d.el.classList.remove('lift');
