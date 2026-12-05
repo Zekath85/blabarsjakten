@@ -108,3 +108,9 @@ body.calm .ghost path { animation: none; }
 /* Spåren: bitarnas former i pusslet, svagt ritade under bitarna. */
 .slots { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .slots path { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 2.5; stroke-dasharray: 8 6; }
+
+/* Tydligt om en bit ligger lös eller är lagd, även i lugnt läge: lösa bitar har vit kant och skugga, lagda är platta. */
+.hint-pic { opacity: .2; filter: grayscale(.55) brightness(1.08); }
+.pc.loose svg { filter: drop-shadow(0 10px 8px rgba(0,0,0,.45)); }
+.pc.loose .edge, body.calm .pc.loose .edge { stroke: #fff; stroke-width: 6; }
+.pc.placed .edge { stroke: rgba(255,255,255,.12); stroke-width: 1; }

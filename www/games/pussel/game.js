@@ -25,6 +25,7 @@ let prefs = { picture: P.PICTURES[0].id, shape: 'square', count: 9, mode: 'small
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('pussel-prefs') || '{}') }; } catch {}
 if (!P.PICTURES.some(p => p.id === prefs.picture)) prefs.picture = P.PICTURES[0].id;
 if (!P.COUNTS[prefs.count]) prefs.count = 9;
+prefs.shape = 'classic'; // bara vanliga pusselbitar (knoppar och hål)
 if (!SONGS[prefs.song]) prefs.song = FIRST_SONG;
 const savePrefs = () => { try { localStorage.setItem('pussel-prefs', JSON.stringify(prefs)); } catch {} };
 const picFile = id => `bilder/${P.PICTURES.find(p => p.id === id).file}`;
@@ -40,7 +41,6 @@ function renderSetup() {
   $('#pics').innerHTML = P.picturesFor(prefs.mode).map(p =>
     `<button class="pic-card ${p.id === prefs.picture ? 'on' : ''}" data-pic="${p.id}" aria-label="${p.name}"><img src="${picFile(p.id)}" alt="" loading="lazy"><span>${p.name}</span></button>`).join('');
   const pill = (id, label, buttons) => ($(id).innerHTML = `<span class="lbl">${label}</span>${buttons}`);
-  pill('#shapes', 'Form', P.SHAPES.map(s => `<button class="size ${s === prefs.shape ? 'on' : ''}" data-shape="${s}">${shapeIcon(s)}<small>${SHAPE_NAME[s]}</small></button>`).join(''));
   pill('#counts', 'Bitar', Object.keys(P.COUNTS).map(n => `<button class="size round-n ${+n === prefs.count ? 'on' : ''}" data-count="${n}">${n}</button>`).join(''));
   pill('#modes', 'Ålder', [['small', '2 år'], ['big', '3 år och äldre']].map(([m, t]) => `<button class="size wide ${m === prefs.mode ? 'on' : ''}" data-mode="${m}"><small>${t}</small></button>`).join(''));
   pill('#hints', 'Bilden', [[true, 'Visas svagt'], [false, 'Dold']].map(([h, t]) => `<button class="size wide ${h === prefs.hint ? 'on' : ''}" data-hint="${h}"><small>${t}</small></button>`).join(''));
