@@ -84,8 +84,8 @@ body:has(#play:not([hidden])) #layoutBtn { display: block; }
 /* Guldkant: där biten fastnar om man släpper nu. */
 .ghost { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; z-index: 15; }
 .ghost svg { display: block; overflow: visible; }
-.ghost path { fill: rgba(255, 213, 79, .28); stroke: #ffd54f; stroke-width: 9; filter: drop-shadow(0 0 10px #ffd54f); animation: ghostPulse .9s ease-in-out infinite; }
-@keyframes ghostPulse { 50% { stroke-width: 5; fill: rgba(255, 213, 79, .12); } }
+.ghost path { fill: rgba(255, 213, 79, .28); stroke: #ffd54f; stroke-width: 4; filter: drop-shadow(0 0 8px #ffd54f); animation: ghostPulse .9s ease-in-out infinite; }
+@keyframes ghostPulse { 50% { stroke-width: 2.5; fill: rgba(255, 213, 79, .12); } }
 body.calm .ghost path { animation: none; }
 
 /* Lös bit: ligger upphöjd med tydlig skugga. Lagd bit: platt i pusslet. */

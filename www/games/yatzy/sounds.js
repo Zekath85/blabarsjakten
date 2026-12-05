@@ -30,7 +30,7 @@ function tone(freq, dur, { type = 'sine', vol = 0.1, delay = 0, attack = 0.02, t
     o.frequency.setValueAtTime(freq, t);
     if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * settings.get('sfxVol')), t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(bus);
     o.start(t); o.stop(t + dur + 0.05);
@@ -48,7 +48,7 @@ function noise(delay, dur, { freq, q = 1, type = 'bandpass', vol = 0.1, attack =
     f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
     if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * settings.get('sfxVol')), t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(raw ? ctx.destination : bus); // raw: förbi det mjuka filtret (tärningarnas klick ska vara krispiga)
     src.start(t, Math.random() * 0.4, dur + 0.05);

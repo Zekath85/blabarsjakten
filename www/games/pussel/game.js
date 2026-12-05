@@ -61,6 +61,8 @@ $('#startBtn').onclick = () => { sfx.click(); newPuzzle(); };
 // ---------- 2. Pusslet ----------
 let puzzle = null, st = null, els = [], pilePos = {}, view = 'pile', selected = null, playing = false;
 const cam = { x: 0, y: 0, z: 1 };
+let fit = { x: 0, y: 0, z: 1 };
+const zoomedIn = () => cam.z > fit.z * 1.02;
 
 function newPuzzle() {
   puzzle = P.makePuzzle(prefs.count, prefs.shape);
@@ -250,6 +252,7 @@ function fitCamera() {
   cam.z = clamp(Math.min((r.width - 40) / (tw + CELL * 1.6), (r.height - 200) / (th + CELL * 1.6)), 0.2, 2.5);
   cam.x = r.width / 2 - (tw * cam.z) / 2;
   cam.y = (r.height - 40) / 2 - (th * cam.z) / 2;
+  fit = { ...cam }; // hela pusslet syns: längre ut går det inte att zooma, och här ligger kameran still
   applyCam();
   $('#recenterBtn').hidden = true;
 }
@@ -313,14 +316,15 @@ $('#cam').addEventListener('pointermove', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && pointers.size >= 2) {
     const [p1, p2] = [...pointers.values()], d = Math.hypot(p1.x - p2.x, p1.y - p2.y), mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
-    cam.z = clamp(pinch.z * d / pinch.d0, 0.25, 2.5);
+    cam.z = clamp(pinch.z * d / pinch.d0, fit.z, Math.max(fit.z * 4, 2.5));
     cam.x = mx - (pinch.mx - pinch.x) * (cam.z / pinch.z);
     cam.y = my - (pinch.my - pinch.y) * (cam.z / pinch.z);
+    if (!zoomedIn()) Object.assign(cam, fit); // helt utzoomat: pusslet ligger på sin plats
     applyCam(); $('#recenterBtn').hidden = false;
     return;
   }
   if (drag) { drag.fx = e.clientX; drag.fy = e.clientY; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true; moveDrag(); return; }
-  if (pan) { cam.x = pan.x0 + e.clientX - pan.sx; cam.y = pan.y0 + e.clientY - pan.sy; applyCam(); $('#recenterBtn').hidden = false; }
+  if (pan && zoomedIn()) { cam.x = pan.x0 + e.clientX - pan.sx; cam.y = pan.y0 + e.clientY - pan.sy; applyCam(); $('#recenterBtn').hidden = false; }
 });
 const endPointer = e => {
   pointers.delete(e.pointerId);
@@ -377,7 +381,7 @@ function edgeTick() {
   if (!drag) return;
   const w = innerWidth, h = innerHeight, f = d => (d < EDGE ? (1 - d / EDGE) * 9 : 0);
   const vx = f(drag.fx) - f(w - drag.fx), vy = f(drag.fy - 80) - f(h - drag.fy);
-  if (vx || vy) { cam.x += vx; cam.y += vy; applyCam(); moveDrag(); $('#recenterBtn').hidden = false; }
+  if ((vx || vy) && zoomedIn()) { cam.x += vx; cam.y += vy; applyCam(); moveDrag(); $('#recenterBtn').hidden = false; }
   edgeLoop = requestAnimationFrame(edgeTick);
 }
 

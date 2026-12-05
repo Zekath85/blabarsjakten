@@ -625,6 +625,7 @@ body.calm .cloud { animation: none; }
 .volume { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .volume svg { width: 32px; height: 32px; color: #6b4a2b; }
 .volume input { flex: 1; accent-color: #4caf50; height: 30px; }
+.vol-name { min-width: 56px; font-size: 18px; color: #6b4a2b; }
 @media (max-width: 560px) { .songs { grid-template-columns: repeat(2, 1fr); } }
 
 /* ---------- Mobil (smal skärm, stående) ---------- */

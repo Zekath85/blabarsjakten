@@ -129,9 +129,11 @@
       <h3 class="panel-sub">Musik</h3>
       <label class="toggle"><input type="checkbox" data-pref="music"><span></span>Musik</label>
       <div class="songs" id="songList"></div>
-      <label class="volume" aria-label="Musikens volym"><span data-icon="speaker"></span><input type="range" id="musicVol" min="0" max="1" step="0.05"></label>
+      <label class="volume" aria-label="Musikens volym"><b class="vol-name">Musik</b><input type="range" id="musicVol" min="0" max="1" step="0.05"></label>
       <h3 class="panel-sub">Ljud</h3>
       <label class="toggle"><input type="checkbox" data-pref="sfx"><span></span>Ljudeffekter</label>
+      <label class="volume" aria-label="Ljudeffekternas volym"><b class="vol-name">Ljud</b><input type="range" data-vol="sfxVol" min="0" max="1" step="0.05"></label>
+      <label class="volume" aria-label="Rösternas volym"><b class="vol-name">Röst</b><input type="range" data-vol="voiceVol" min="0" max="1" step="0.05"></label>
       <label class="toggle"><input type="checkbox" data-pref="dice"><span></span>Berättaren säger vad som händer</label>
       <label class="toggle"><input type="checkbox" data-pref="calm"><span></span>Lugnt läge (färre rörelser, bra för äldre plattor)</label>
       <div class="row"><button class="btn green" id="closeSoundBtn">Klar</button></div>

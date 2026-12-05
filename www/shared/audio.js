@@ -2,7 +2,7 @@
 // Korten och berättarens repliker är inspelade (mp3). Saknas en fil används plattans röst (speechSynthesis).
 
 // Inställningar: läs upp kort, berättaren, lugnare tal, ljudeffekter, lugnt läge (färre rörelser).
-const DEFAULTS = { cards: true, guide: true, dice: true, slow: false, sfx: true, calm: false, music: true, musicVol: 0.5, song: 'theme' };
+const DEFAULTS = { cards: true, guide: true, dice: true, slow: false, sfx: true, calm: false, music: true, musicVol: 0.5, song: 'theme', voiceVol: 1, sfxVol: 1 }; // voiceVol/sfxVol: volym för röster och ljudeffekter (0–1)
 let prefs = { ...DEFAULTS };
 try { prefs = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('prefs') || '{}') }; } catch {}
 const listeners = [];
@@ -12,7 +12,8 @@ export const settings = {
   set(key, value) {
     prefs[key] = value;
     try { localStorage.setItem('prefs', JSON.stringify(prefs)); } catch {}
-    if (!value && key !== 'sfx') stopSpeech();
+    if (!value && !['sfx', 'sfxVol'].includes(key)) stopSpeech();
+    if (key === 'voiceVol') clip.volume = value;
     listeners.forEach(fn => fn(key, value));
   },
   onChange: fn => listeners.push(fn),
@@ -47,6 +48,7 @@ export function playClip(url, text, voice = NARRATOR, kind = 'cards') {
   stopSpeech();
   clip.src = url;
   clip.playbackRate = prefs.slow ? 0.85 : 1; // lugnare tal, rösten behåller sitt tonläge
+  clip.volume = prefs.voiceVol;
   return new Promise(done => {
     clip.onended = clip.onerror = () => { talking(false); done(); };
     talking(true);
@@ -67,6 +69,7 @@ export function speak(text, voice = NARRATOR, kind = 'guide') {
     u.voice = svVoice;
     u.pitch = voice.pitch;
     u.rate = voice.rate * (prefs.slow ? 0.85 : 1);
+    u.volume = prefs.voiceVol;
     u.onend = u.onerror = () => { talking(false); done(); };
     talking(true);
     speechSynthesis.speak(u);
@@ -88,7 +91,7 @@ function tone(freq, dur, { type = 'sine', vol = 0.16, delay = 0, to } = {}) {
     o.frequency.setValueAtTime(freq, t);
     if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * prefs.sfxVol), t + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(ctx.destination);
     o.start(t);
@@ -126,3 +129,9 @@ export const sfx = {
   })[fig]?.(),
   win: () => notes([523, 659, 784, 1047, 784, 1047, 1319], 0.12, 0.13),
 };
+
+// Volymreglagen i inställningarna (alla spel): <input type="range" data-vol="voiceVol"> och data-vol="sfxVol".
+if (typeof document !== 'undefined') {
+  document.querySelectorAll('[data-vol]').forEach(i => (i.value = prefs[i.dataset.vol]));
+  addEventListener('input', e => { const k = e.target.dataset?.vol; if (k) settings.set(k, +e.target.value); });
+}
