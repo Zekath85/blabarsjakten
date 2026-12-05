@@ -76,6 +76,10 @@ Yatzys röster (reglerna och berättarens repliker i `LINES` i `www/games/yatzy/
 node scripts/make-voices-eleven.mjs --yatzy --no-library
 ```
 
+Pussels röster: `node scripts/make-voices-eleven.mjs --pussel --no-library`.
+
+**Nya bilder till Pussel:** lägg en liggande 4:3-bild (webp eller jpg) i `www/games/pussel/bilder/` och lägg till en rad i `PICTURES` i `www/games/pussel/logic.js`.
+
 Yatzy har egna lugna låtar (`www/games/yatzy/songs.js`) och egna lugna ljudeffekter (`www/games/yatzy/sounds.js`).
 
 ## Lägga till ett nytt spel
