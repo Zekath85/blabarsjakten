@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Pussel</title>
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/icon-192.png">
+  <meta name="theme-color" content="#15241d">
+  <script type="module" src="../../shared/pwa.js"></script>
+  <!-- Samma knappar, rutor och paneler som de andra spelen. -->
+  <link rel="stylesheet" href="../blabarsjakten/game.css">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <button class="icon-btn" id="backBtn" style="left:12px" aria-label="Till menyn">
+    <svg viewBox="0 0 40 40"><path d="M24 8 L12 20 L24 32" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <button class="icon-btn" id="soundBtn" style="right:12px" aria-label="Inställningar och ljud"></button>
+  <button class="icon-btn" id="rulesBtn" style="right:96px" aria-label="Så spelar man">
+    <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width="3"/><path d="M14.5 15.5 Q14.5 9.5 20.5 9.5 Q26.5 9.5 26.5 15 Q26.5 18.5 22.5 20.5 Q20.5 21.5 20.5 24.5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20.5" cy="30.5" r="2.6" fill="#fff"/></svg>
+  </button>
+
+  <!-- 1. Välj bild, form, antal bitar, ålder och hjälp -->
+  <section class="screen" id="setup">
+    <div class="setup-inner">
+      <h1 class="title">Pussel</h1>
+      <div class="pics" id="pics"></div>
+      <div class="choices">
+        <div class="sizes" id="shapes" aria-label="Bitarnas form"></div>
+        <div class="sizes" id="counts" aria-label="Antal bitar"></div>
+        <div class="sizes" id="modes" aria-label="Ålder"></div>
+        <div class="sizes" id="hints" aria-label="Bilden som hjälp"></div>
+      </div>
+      <button class="btn green icon-right" id="startBtn" data-icon="play">Starta</button>
+    </div>
+  </section>
+
+  <!-- 2. Pusslet: två vyer, högen och pusslet -->
+  <section class="screen" id="play" hidden>
+    <div class="view" id="pileView"></div>
+    <div class="view" id="boardView" hidden>
+      <div class="cam" id="cam"><div class="table" id="table"><img class="hint-pic" id="hintPic" alt=""><div class="frame" id="frame"></div><i class="corner" data-c="0"></i><i class="corner" data-c="1"></i><i class="corner" data-c="2"></i><i class="corner" data-c="3"></i></div></div>
+      <div class="pile-drop" id="pileDrop">Högen</div>
+      <button class="btn blue round recenter" id="recenterBtn" hidden aria-label="Visa hela pusslet"></button>
+    </div>
+    <div class="count-left" id="countLeft"></div>
+    <button class="btn green switch" id="switchBtn"></button>
+  </section>
+
+  <!-- Klart! -->
+  <div class="overlay goal-overlay" id="donePanel" hidden>
+    <div class="confetti" id="confetti"></div>
+    <div class="done-card">
+      <img id="donePic" alt="">
+      <h2>Bra jobbat!</h2>
+      <div class="row">
+        <button class="btn green" id="againBtn" data-icon="refresh">Igen</button>
+        <button class="btn blue" id="newBtn" data-icon="home">Nytt pussel</button>
+      </div>
+    </div>
+  </div>
+  <canvas id="fx" hidden></canvas>
+
+  <!-- Så spelar man -->
+  <div class="overlay" id="rules" hidden>
+    <div class="panel">
+      <div class="rules-head">
+        <h2>Så spelar man Pussel</h2>
+        <button class="btn blue round" id="readRulesBtn" data-icon="speaker" aria-label="Läs upp reglerna" title="Läs upp"></button>
+      </div>
+      <div id="rulesText">
+        <p><b>Välj:</b> en bild, hur bitarna ska se ut, hur många bitar det ska vara och hur gammal du är.</p>
+        <p><b>Högen:</b> här ligger alla bitar. Dra runt dem med fingret. Tryck på en bit för att välja den.</p>
+        <p><b>Lägg biten:</b> tryck på den gröna knappen. Då kommer du till pusslet med biten. Dra den till rätt plats. Den fastnar när den är nära.</p>
+        <p><b>Tillbaka till högen:</b> tryck på knappen Högen. Tryck två gånger snabbt på en bit för att skicka den tillbaka till högen.</p>
+        <p><b>Titta runt:</b> dra med ett finger för att flytta, och nyp med två fingrar för att zooma. Drar du en bit till kanten följer pusslet med.</p>
+        <p><b>Två år:</b> bitarna fastnar bara på rätt plats. <b>Tre år och äldre:</b> bitarna fastnar på närmaste ruta, även om den är fel. Ligger det redan en bit där knuffas den åt sidan.</p>
+      </div>
+      <div class="row"><button class="btn green" id="closeRulesBtn" data-icon="check">Nu kör vi!</button></div>
+      <p class="credits">Röst: ElevenLabs (elevenlabs.io)</p>
+    </div>
+  </div>
+
+  <!-- Inställningar -->
+  <div class="overlay" id="soundPanel" hidden>
+    <div class="panel">
+      <h2>Inställningar</h2>
+      <h3 class="panel-sub">Musik</h3>
+      <label class="toggle"><input type="checkbox" data-pref="music"><span></span>Musik</label>
+      <div class="songs" id="songList"></div>
+      <label class="volume" aria-label="Musikens volym"><span data-icon="speaker"></span><input type="range" id="musicVol" min="0" max="1" step="0.05"></label>
+      <h3 class="panel-sub">Ljud</h3>
+      <label class="toggle"><input type="checkbox" data-pref="sfx"><span></span>Ljudeffekter</label>
+      <label class="toggle"><input type="checkbox" data-pref="dice"><span></span>Berättaren säger vad som händer</label>
+      <label class="toggle"><input type="checkbox" data-pref="calm"><span></span>Lugnt läge (färre rörelser, bra för äldre plattor)</label>
+      <div class="row"><button class="btn green" id="closeSoundBtn">Klar</button></div>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
