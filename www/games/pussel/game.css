@@ -73,3 +73,10 @@ body.rules-open .icon-btn { display: none; }
   .count-left { top: 84px; font-size: 16px; }
   .sizes .lbl { font-size: 14px; }
 }
+
+/* Allt i en vy: pusslet till vänster, högen till höger. */
+#play.split #boardView { right: 38%; }
+#play.split #pileView { left: 62%; border-left: 4px solid rgba(255,244,201,.35); }
+#layoutBtn { display: none; }
+body:has(#play:not([hidden])) #layoutBtn { display: block; }
+@media (max-width: 600px) { #play.split #boardView { right: 0; bottom: 45%; } #play.split #pileView { left: 0; top: 55%; border-left: 0; border-top: 4px solid rgba(255,244,201,.35); } }

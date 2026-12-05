@@ -21,7 +21,7 @@ const saidOnce = new Set();
 const sayOnce = key => { if (!saidOnce.has(key)) { saidOnce.add(key); say(key); } };
 
 // ---------- Val som sparas ----------
-let prefs = { picture: P.PICTURES[0].id, shape: 'square', count: 9, mode: 'small', hint: true, song: FIRST_SONG };
+let prefs = { picture: P.PICTURES[0].id, shape: 'square', count: 9, mode: 'small', hint: true, song: FIRST_SONG, layout: 'two' }; // layout: 'two' = två vyer, 'one' = allt i en vy
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('pussel-prefs') || '{}') }; } catch {}
 if (!P.PICTURES.some(p => p.id === prefs.picture)) prefs.picture = P.PICTURES[0].id;
 if (!P.COUNTS[prefs.count]) prefs.count = 9;
@@ -69,8 +69,10 @@ function begin() {
   playing = true; selected = null; pilePos = {};
   show('play');
   buildBoard();
-  layoutPile(true);
+  applyLayout();
   setView('pile');
+  layoutPile(true); // efter setView: högen måste synas för att ha en storlek
+  st.pile.forEach(id => placeEl(id));
   music.play(SONGS[prefs.song]);
   sayOnce('find');
 }
@@ -160,36 +162,67 @@ const endPileDrag = () => {
   if (moved) return sfx.drop();
   // Ett tryck: välj biten (eller släpp valet).
   const prev = selected;
-  selected = selected === id ? null : id;
-  if (prev !== null) placeEl(prev);
+  selected = id;
+  if (prev !== null && prev !== id) placeEl(prev);
   placeEl(id);
-  sfx.pick(); updateSwitch();
+  sfx.pick();
+  if (split()) carry(id); else setView('board'); // biten följer med till pusslet direkt
 };
+// Ett snabbt svep: minst 110 px i sidled, mest vågrätt, på under en halv sekund. dir: 1 = åt höger, -1 = åt vänster.
+const isSwipe = (s, e, dir) => { const dx = (e.clientX - s.sx) * dir, dy = Math.abs(e.clientY - s.sy); return dx > 110 && dy < dx / 2 && performance.now() - s.t < 500; };
+let pileSwipe = null;
+$('#pileView').addEventListener('pointerdown', e => { if (!e.target.closest('.pc')) pileSwipe = { sx: e.clientX, sy: e.clientY, t: performance.now() }; });
+$('#pileView').addEventListener('pointerup', e => {
+  // Svep åt vänster på högen: tillbaka till pusslet.
+  if (pileSwipe && !split() && isSwipe(pileSwipe, e, -1)) { pileSwipe = null; sfx.click(); return setView('board'); }
+  pileSwipe = null;
+});
 $('#pileView').addEventListener('pointerup', endPileDrag);
 $('#pileView').addEventListener('pointercancel', () => (pileDrag = null));
 
 // ---------- Byta vy ----------
 function resetTouch() { if (drag) cancelDrag(); pan = pinch = null; pointers.clear(); }
 document.addEventListener('visibilitychange', resetTouch);
+// Den valda biten följer med till pusslet: den läggs lös mitt på bordets synliga del, redo att dras.
+function carry(id) {
+  if (!camFitted) { fitCamera(); camFitted = true; }
+  const r = $('#cam').getBoundingClientRect(), p = toBoard(r.left + r.width / 2, r.top + r.height / 2);
+  P.pickUp(st, id); st.loose[id] = p;
+  selected = null;
+  placeEl(id);
+  els[id].classList.add('arrive');
+  setTimeout(() => els[id].classList.remove('arrive'), 500);
+  sayOnce('put');
+  updateSwitch(); save();
+}
+// En vy (pusslet till vänster, högen till höger) eller två vyer som man växlar mellan.
+const split = () => prefs.layout === 'one';
+function applyLayout() {
+  $('#play').classList.toggle('split', split());
+  $('#switchBtn').hidden = split();
+  $('#layoutBtn').innerHTML = split()
+    ? '<svg viewBox="0 0 40 40"><rect x="7" y="9" width="26" height="22" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M16 15 L22 20 L16 25" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="22" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M22 9 V31" stroke="#fff" stroke-width="3.5"/></svg>';
+  $('#layoutBtn').setAttribute('aria-label', split() ? 'Två vyer' : 'Allt i en vy');
+}
+$('#layoutBtn').onclick = () => {
+  prefs.layout = split() ? 'two' : 'one'; savePrefs(); sfx.click();
+  applyLayout();
+  camFitted = false;
+  setView(view);
+  layoutPile(true); st.pile.forEach(id => placeEl(id));
+};
 function setView(v) {
   resetTouch(); // en vy som byts mitt i ett drag: biten går tillbaka
   view = v;
-  $('#pileView').hidden = v !== 'pile';
-  $('#boardView').hidden = v !== 'board';
+  $('#pileView').hidden = !split() && v !== 'pile';
+  $('#boardView').hidden = !split() && v !== 'board';
+  if (split()) { if (!camFitted) { fitCamera(); camFitted = true; } invalidate(); st.pile.forEach(id => placeEl(id)); updateSwitch(); return; }
   $('#play').dataset.view = v;
   if (v === 'board') {
     if (!camFitted) { fitCamera(); camFitted = true; }
     invalidate();
-    if (selected !== null && st.pile.includes(selected)) {
-      // Den valda biten följer med: den läggs lös mitt på skärmen, redo att dras.
-      const id = selected, r = $('#cam').getBoundingClientRect(), p = toBoard(r.left + r.width / 2, r.top + r.height / 2);
-      P.pickUp(st, id); st.loose[id] = p;
-      selected = null;
-      placeEl(id);
-      els[id].classList.add('arrive');
-      setTimeout(() => els[id].classList.remove('arrive'), 500);
-      sayOnce('put');
-    }
+    if (selected !== null && st.pile.includes(selected)) carry(selected);
   } else {
     layoutPile(false);
     st.pile.forEach(id => placeEl(id));
@@ -270,7 +303,7 @@ $('#cam').addEventListener('pointerdown', e => {
     cancelAnimationFrame(edgeLoop); edgeLoop = requestAnimationFrame(edgeTick);
     return;
   }
-  pan = { sx: e.clientX, sy: e.clientY, x0: cam.x, y0: cam.y };
+  pan = { sx: e.clientX, sy: e.clientY, x0: cam.x, y0: cam.y, t: performance.now() };
 });
 $('#cam').addEventListener('pointermove', e => {
   if (!pointers.has(e.pointerId)) return;
@@ -289,15 +322,15 @@ $('#cam').addEventListener('pointermove', e => {
 const endPointer = e => {
   pointers.delete(e.pointerId);
   if (pinch) { if (drag) cancelDrag(); if (pointers.size < 2) pinch = null; return; }
+  const pn = pan;
   pan = null;
+  // Svep åt höger på pusslet: till högen (kameran går tillbaka dit den var).
+  if (pn && !split() && isSwipe(pn, e, 1)) { cam.x = pn.x0; cam.y = pn.y0; applyCam(); return setView('pile'); }
   if (!drag) return;
   const d = drag;
   drag = null; cancelAnimationFrame(edgeLoop);
   d.el.classList.remove('lift');
   if (!d.moved) { lastTap = { id: d.id, t: performance.now(), x: e.clientX, y: e.clientY }; placeEl(d.id); return; }
-  // Släppt på "Högen" i hörnet: tillbaka till högen.
-  const pr = $('#pileDrop').getBoundingClientRect();
-  if (e.clientX >= pr.left && e.clientX <= pr.right && e.clientY >= pr.top && e.clientY <= pr.bottom) return sendToPile(d.id);
   const p = toBoard(e.clientX, e.clientY), res = P.drop(st, puzzle, d.id, p.x + d.ox, p.y + d.oy);
   placeEl(d.id, true);
   if (res.placed) sfx.snap(); else sfx.drop();
