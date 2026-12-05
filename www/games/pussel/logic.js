@@ -16,7 +16,9 @@ export const PICTURES = [
 ];
 // Bilderna som hör till ett läge.
 export const picturesFor = mode => PICTURES.filter(p => p.level === mode);
-export const COUNTS = { 9: [3, 3], 16: [4, 4], 24: [6, 4], 35: [7, 5], 48: [8, 6] };
+export const COUNTS = { 4: [2, 2], 6: [3, 2], 9: [3, 3], 16: [4, 4], 24: [6, 4], 35: [7, 5], 48: [8, 6] };
+// Hur många bitar man kan välja: yngre barn får få och stora bitar.
+export const countsFor = mode => (mode === 'small' ? [4, 6, 9] : [9, 16, 24, 35, 48]);
 export const SHAPES = ['square', 'classic', 'wavy'];
 export const MODES = ['small', 'big'];
 export const SNAP_SMALL = 0.45, SNAP_BIG = 0.35;

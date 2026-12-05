@@ -504,3 +504,10 @@ import * as P from '../www/games/pussel/logic.js';
   assert.ok(P.PICTURES.every(p => P.MODES.includes(p.level)));
   console.log('Pussel bilder per läge OK');
 }
+{
+  // Antal bitar per läge: yngre 4, 6 eller 9 bitar.
+  assert.deepEqual(P.countsFor('small'), [4, 6, 9]);
+  assert.deepEqual(P.countsFor('big'), [9, 16, 24, 35, 48]);
+  for (const n of [4, 6]) { const z = P.makePuzzle(n, 'classic', mulberry32(1)); assert.equal(z.pieces.length, n); }
+  console.log('Pussel antal per läge OK');
+}

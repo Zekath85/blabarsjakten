@@ -41,7 +41,8 @@ function renderSetup() {
   $('#pics').innerHTML = P.picturesFor(prefs.mode).map(p =>
     `<button class="pic-card ${p.id === prefs.picture ? 'on' : ''}" data-pic="${p.id}" aria-label="${p.name}"><img src="${picFile(p.id)}" alt="" loading="lazy"><span>${p.name}</span></button>`).join('');
   const pill = (id, label, buttons) => ($(id).innerHTML = `<span class="lbl">${label}</span>${buttons}`);
-  pill('#counts', 'Bitar', Object.keys(P.COUNTS).map(n => `<button class="size round-n ${+n === prefs.count ? 'on' : ''}" data-count="${n}">${n}</button>`).join(''));
+  if (!P.countsFor(prefs.mode).includes(prefs.count)) prefs.count = P.countsFor(prefs.mode).at(-1);
+  pill('#counts', 'Bitar', P.countsFor(prefs.mode).map(n => `<button class="size round-n ${+n === prefs.count ? 'on' : ''}" data-count="${n}">${n}</button>`).join(''));
   pill('#modes', 'Ålder', [['small', 'Yngre'], ['big', 'Äldre']].map(([m, t]) => `<button class="size wide ${m === prefs.mode ? 'on' : ''}" data-mode="${m}"><small>${t}</small></button>`).join(''));
   pill('#hints', 'Bilden', [[true, 'Visas svagt'], [false, 'Dold']].map(([h, t]) => `<button class="size wide ${h === prefs.hint ? 'on' : ''}" data-hint="${h}"><small>${t}</small></button>`).join(''));
 }
