@@ -2,10 +2,16 @@
 // Koordinater på bordet räknas i rutor: rutan (c, r) har sitt mittpunkt i (c + 0.5, r + 0.5).
 
 export const PICTURES = [
-  { id: 'moln', file: '01-enhorning-moln.webp', name: 'Enhörning på molnet' },
-  { id: 'slott', file: '02-enhorning-slott.webp', name: 'Enhörningens slott' },
-  { id: 'ang', file: '03-enhorning-ang.webp', name: 'Enhörning på ängen' },
+  // level: 'small' visas i läget 2 år (enkla bilder), 'big' i läget 3 år och äldre (fler detaljer).
+  { id: 'moln', file: '01-enhorning-moln.webp', name: 'Enhörning på molnet', level: 'small' },
+  { id: 'slott', file: '02-enhorning-slott.webp', name: 'Enhörningens slott', level: 'small' },
+  { id: 'ang', file: '03-enhorning-ang.webp', name: 'Enhörning på ängen', level: 'small' },
+  { id: 'saga', file: '04-sagovarlden.webp', name: 'Sagovärlden', level: 'big' },
+  { id: 'kalas', file: '05-tebjudning.webp', name: 'Kalas vid slottet', level: 'big' },
+  { id: 'skog', file: '06-skogsbacken.webp', name: 'Bäcken i skogen', level: 'big' },
 ];
+// Bilderna som hör till ett läge.
+export const picturesFor = mode => PICTURES.filter(p => p.level === mode);
 export const COUNTS = { 9: [3, 3], 16: [4, 4], 24: [6, 4], 35: [7, 5], 48: [8, 6] };
 export const SHAPES = ['square', 'classic', 'wavy'];
 export const MODES = ['small', 'big'];

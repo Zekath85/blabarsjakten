@@ -34,7 +34,9 @@ function show(id) { document.querySelectorAll('.screen').forEach(s => (s.hidden 
 const SHAPE_NAME = { square: 'Rutor', classic: 'Klassiska', wavy: 'Vågiga' };
 const shapeIcon = s => `<svg viewBox="-12 -12 64 64"><path d="${P.piecePath({ t: s === 'square' ? 0 : 1, r: s === 'square' ? 0 : -1, b: s === 'square' ? 0 : 1, l: s === 'square' ? 0 : -1 }, 40, 40, s)}" fill="#ffd54f" stroke="#fff4c9" stroke-width="3"/></svg>`;
 function renderSetup() {
-  $('#pics').innerHTML = P.PICTURES.map(p =>
+  // Bara bilderna för valt läge (2 år: enkla, 3 år och äldre: fler detaljer).
+  if (!P.picturesFor(prefs.mode).some(p => p.id === prefs.picture)) prefs.picture = P.picturesFor(prefs.mode)[0].id;
+  $('#pics').innerHTML = P.picturesFor(prefs.mode).map(p =>
     `<button class="pic-card ${p.id === prefs.picture ? 'on' : ''}" data-pic="${p.id}" aria-label="${p.name}"><img src="${picFile(p.id)}" alt="" loading="lazy"><span>${p.name}</span></button>`).join('');
   const pill = (id, label, buttons) => ($(id).innerHTML = `<span class="lbl">${label}</span>${buttons}`);
   pill('#shapes', 'Form', P.SHAPES.map(s => `<button class="size ${s === prefs.shape ? 'on' : ''}" data-shape="${s}">${shapeIcon(s)}<small>${SHAPE_NAME[s]}</small></button>`).join(''));
