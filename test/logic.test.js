@@ -449,3 +449,40 @@ import * as D from '../www/games/yatzy/dice.js';
   assert.deepEqual(Y.botHold(full, [1,2,3,4,5], 'hard'), [true,true,true,true,true]);
   console.log('Yatzy nästa match OK');
 }
+
+// ---------- Pussel ----------
+import * as P from '../www/games/pussel/logic.js';
+{
+  const rnd = mulberry32(5);
+  for (const [n, [c, r]] of Object.entries(P.COUNTS)) {
+    const z = P.makePuzzle(+n, 'classic', rnd);
+    assert.equal(z.pieces.length, +n); assert.equal(z.cols * z.rows, +n); assert.equal(z.cols, c); assert.equal(z.rows, r);
+    for (const p of z.pieces) {
+      if (p.row === 0) assert.equal(p.edges.t, 0);
+      if (p.col === c - 1) assert.equal(p.edges.r, 0);
+      const right = z.pieces.find(q => q.row === p.row && q.col === p.col + 1);
+      if (right) { assert.notEqual(p.edges.r, 0); assert.equal(p.edges.r, -right.edges.l); }
+      const below = z.pieces.find(q => q.col === p.col && q.row === p.row + 1);
+      if (below) assert.equal(p.edges.b, -below.edges.t);
+    }
+  }
+  assert.ok(P.makePuzzle(9, 'square', rnd).pieces.every(p => Object.values(p.edges).every(e => e === 0)));
+  for (const s of P.SHAPES) assert.match(P.piecePath({ t: 0, r: 1, b: -1, l: 0 }, 100, 100, s), /^M/);
+  const z = P.makePuzzle(9, 'square', rnd), small = P.createState(z, 'small'), big = P.createState(z, 'big');
+  const a = z.pieces.find(p => p.col === 0 && p.row === 0), b = z.pieces.find(p => p.col === 1 && p.row === 0);
+  assert.equal(P.drop(small, z, a.id, 0.6, 0.55).placed, true);
+  assert.equal(P.drop(small, z, b.id, 0.5, 0.5).placed, false);
+  assert.ok(small.loose[b.id]);
+  assert.equal(P.drop(big, z, b.id, 0.5, 0.5).placed, true);
+  const r = P.drop(big, z, a.id, 0.5, 0.5);
+  assert.equal(r.kicked, b.id); const k = big.loose[b.id];
+  assert.ok(k.x < 0 || k.y < 0 || k.x >= z.cols || k.y >= z.rows);
+  const k2 = P.kick(big, z, a.id); assert.ok(Math.hypot(k2.x - k.x, k2.y - k.y) >= 0.8, 'två utknuffade bitar hamnar inte på varandra');
+  assert.equal(P.isDone(big, z), false);
+  P.toPile(big, a.id); assert.ok(big.pile.includes(a.id)); assert.ok(!Object.values(big.cells).includes(a.id)); assert.ok(!big.loose[a.id]);
+  const done = P.createState(z, 'small'); z.pieces.forEach(p => P.drop(done, z, p.id, p.col + 0.5, p.row + 0.5)); assert.ok(P.isDone(done, z));
+  const saved = JSON.parse(JSON.stringify(P.toSave(done, { picture: P.PICTURES[0].id, count: 9 })));
+  assert.deepEqual(P.fromSave(saved, P.PICTURES).state, done);
+  assert.equal(P.fromSave({ ...saved, meta: { picture: 'borta' } }, P.PICTURES), null);
+  console.log('Pussel OK');
+}
