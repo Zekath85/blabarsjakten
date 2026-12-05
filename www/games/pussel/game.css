@@ -114,3 +114,7 @@ body.calm .ghost path { animation: none; }
 .pc.loose svg { filter: drop-shadow(0 10px 8px rgba(0,0,0,.45)); }
 .pc.loose .edge, body.calm .pc.loose .edge { stroke: #fff; stroke-width: 6; }
 .pc.placed .edge { stroke: rgba(255,255,255,.12); stroke-width: 1; }
+/* Åldersraden: etiketten mitt i höjd och två lika breda knappar. */
+#modes { align-items: center; }
+#modes .lbl { align-self: center; line-height: 1; }
+#modes .size.wide { min-width: 120px; }
