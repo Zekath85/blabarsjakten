@@ -2,7 +2,7 @@ import * as P from './logic.js';
 import { SONGS, FIRST_SONG } from './songs.js';
 import { sfx } from './sounds.js'; // Pussels egna, mjuka ljud
 import { settings, playClip, stop } from '../../shared/audio.js';
-import { confirmQuit, ask } from '../../shared/dialog.js';
+import { ask } from '../../shared/dialog.js';
 import { music } from '../../shared/music.js';
 import { MENU_SONG } from '../../shared/menu-song.js';
 import { ICONS, fillIcons } from '../../shared/icons.js';
@@ -34,6 +34,7 @@ function show(id) { document.querySelectorAll('.screen').forEach(s => (s.hidden 
 const SHAPE_NAME = { square: 'Rutor', classic: 'Klassiska', wavy: 'Vågiga' };
 const shapeIcon = s => `<svg viewBox="-12 -12 64 64"><path d="${P.piecePath({ t: s === 'square' ? 0 : 1, r: s === 'square' ? 0 : -1, b: s === 'square' ? 0 : 1, l: s === 'square' ? 0 : -1 }, 40, 40, s)}" fill="#ffd54f" stroke="#fff4c9" stroke-width="3"/></svg>`;
 function renderSetup() {
+  $('#resumeBtn').hidden = !localStorage.getItem('pussel-save');
   // Bara bilderna för valt läge (2 år: enkla, 3 år och äldre: fler detaljer).
   if (!P.picturesFor(prefs.mode).some(p => p.id === prefs.picture)) prefs.picture = P.picturesFor(prefs.mode)[0].id;
   $('#pics').innerHTML = P.picturesFor(prefs.mode).map(p =>
@@ -441,21 +442,28 @@ function fireworks(ms) {
 const SAVE = 'pussel-save';
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(P.toSave(st, { picture: prefs.picture, count: prefs.count, shape: prefs.shape, mode: prefs.mode, hint: prefs.hint }, puzzle))); } catch {} }
 function clearSave() { try { localStorage.removeItem(SAVE); } catch {} }
-async function offerResume() {
+function loadSave() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(SAVE) || 'null'); } catch {}
   const s = raw && P.fromSave(raw, P.PICTURES);
-  if (!s || !s.puzzle) { if (raw) clearSave(); return; }
-  if (!(await ask('Fortsätta pusslet?', 'Pusslet sparades där du slutade.', null, null, 'green', 'dice'))) return clearSave();
-  prefs = { ...prefs, ...s.meta }; puzzle = s.puzzle; st = s.state;
-  begin();
+  if (raw && (!s || !s.puzzle)) clearSave();
+  return s && s.puzzle ? s : null;
 }
+function resume(s) { prefs = { ...prefs, ...s.meta }; puzzle = s.puzzle; st = s.state; begin(); }
+async function offerResume() {
+  const s = loadSave();
+  if (!s) return;
+  if (!(await ask('Fortsätta pusslet?', 'Pusslet sparades där du slutade.', null, null, 'green', 'dice'))) { clearSave(); return renderSetup(); }
+  resume(s);
+}
+// Knappen Fortsätt på valskärmen, när ett pussel är sparat.
+$('#resumeBtn').onclick = () => { const s = loadSave(); if (s) { sfx.click(); resume(s); } };
 
 // ---------- Knappar högst upp ----------
 $('#backBtn').onclick = async () => {
   if (!playing) { if (!$('#play').hidden) return toSetup(); location.href = '../../index.html'; return; }
-  if (!(await confirmQuit('Pussel'))) return;
-  location.href = '../../index.html';
+  // Mitt i ett pussel: tillbaka till Pussels meny. Pusslet är sparat och kan fortsättas.
+  save(); toSetup();
 };
 addEventListener('resize', () => { if (!puzzle) return; invalidate(); if (view === 'pile') { layoutPile(false); st.pile.forEach(id => placeEl(id)); } });
 
