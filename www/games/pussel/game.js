@@ -97,8 +97,9 @@ function buildBoard() {
   table.style.width = tw + 'px'; table.style.height = th + 'px';
   $('#hintPic').src = picFile(prefs.picture);
   $('#hintPic').hidden = !prefs.hint;
-  $('#frame').classList.toggle('grid', st.mode === 'big');
-  $('#frame').style.backgroundSize = `${CELL}px ${CELL}px`;
+  // Spåren på bordet: varje bits riktiga form (med knoppar och hål), så att en lagd bit passar exakt i sitt spår.
+  $('#slots').setAttribute('viewBox', `0 0 ${tw} ${th}`);
+  $('#slots').innerHTML = puzzle.pieces.map(p => `<path d="${P.piecePath(p.edges, CELL, CELL, puzzle.shape)}" transform="translate(${p.col * CELL} ${p.row * CELL})"/>`).join('');
   document.querySelectorAll('#table .corner').forEach(c => { const k = +c.dataset.c; c.style.left = (k === 1 || k === 2 ? tw : 0) + 'px'; c.style.top = (k >= 2 ? th : 0) + 'px'; });
   table.querySelectorAll('.pc').forEach(e => e.remove());
   $('#pileView').innerHTML = '';

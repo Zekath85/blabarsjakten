@@ -105,3 +105,6 @@ body.calm .ghost path { animation: none; }
 #play[data-view="board"]:not(.split) .spread { display: none; }
 #play.split .spread { left: auto; right: 16px; }
 @media (max-width: 600px) { .spread { bottom: 86px; padding: 8px 14px; font-size: 15px; } }
+/* Spåren: bitarnas former i pusslet, svagt ritade under bitarna. */
+.slots { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.slots path { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 2.5; stroke-dasharray: 8 6; }
