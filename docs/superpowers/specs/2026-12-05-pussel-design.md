@@ -55,6 +55,8 @@ Spelet ska kännas modernt och lekfullt, vara lätt att använda med fingrarna o
   - **2 år:** en bit fastnar bara på sin rätta plats. Lagda bitar ligger still. Pusslet är klart när alla bitar sitter.
   - **3 år och äldre:** en bit fastnar på den ruta i rutnätet som är närmast, även om den är fel. Lagda bitar kan flyttas igen. Pusslet är klart först när alla bitar sitter på sin rätta plats.
 - **Upptagen ruta:** lägger man en bit på en ruta där det redan ligger en bit, knuffas den gamla biten åt sidan till en ledig plats på bordet strax intill, och blir lös. Det kan bara ligga en bit på varje ruta.
+- **Dubbeltryck på en bit** i pusselvyn skickar den tillbaka till högen. Det gäller lösa bitar, och lagda bitar i läget "3 år och äldre".
+- **Kanten följer med:** när man drar en bit nära skärmens kant i pusselvyn (till exempel när man har zoomat in) glider kameran sakta åt det hållet, uppåt, nedåt, åt vänster eller åt höger. Ju närmare kanten, desto snabbare. Så kan man ta med en bit över hela pusslet.
 - **En bit i taget** följer med mellan vyerna. Man väljer en bit i högen och växlar vy. Det går inte att dra en bit direkt från högen till pusslet. Från pusslet kan en lös bit läggas tillbaka i högen.
 
 ## Mina förslag (byggaren kan justera)
