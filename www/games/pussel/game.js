@@ -163,7 +163,10 @@ $('#spreadBtn').onclick = e => { e.stopPropagation(); spreadPile(); };
 const pp = new Map(); // fingrar på högen
 let pileDrag = null, pilePinch = null, pilePan = null;
 $('#pileView').addEventListener('pointerdown', e => {
+  // Första fingret i en ny beröring: glöm gamla fingrar (ett finger som släpptes utanför högen kom aldrig tillbaka, och då trodde högen att två fingrar var nere).
+  if (e.isPrimary) { pp.clear(); pilePinch = null; }
   pp.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { $('#pileView').setPointerCapture(e.pointerId); } catch {}
   if (pp.size === 2) { // två fingrar: zooma högen (en bit man drar går tillbaka)
     if (pileDrag) { const p = pilePos[pileDrag.id]; p.x = pileDrag.x0; p.y = pileDrag.y0; placeEl(pileDrag.id); pileDrag = null; }
     pilePan = pileSwipe = null;
