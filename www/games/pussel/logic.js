@@ -13,6 +13,7 @@ export const PICTURES = [
   { id: 'hjaltar', file: '08-superhjaltar.webp', name: 'Superhjältar i staden', level: 'big' },
   { id: 'strand', file: '09-stranden.webp', name: 'Draken vid stranden', level: 'big' },
   { id: 'bal', file: '10-balen.webp', name: 'Balen på slottet', level: 'big' },
+  { id: 'fest', file: '11-prinsessans-fest.webp', name: 'Prinsessans fest', level: 'big' },
 ];
 // Bilderna som hör till ett läge.
 export const picturesFor = mode => PICTURES.filter(p => p.level === mode);
